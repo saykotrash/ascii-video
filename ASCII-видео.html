@@ -1,0 +1,137 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASCII-видео</title>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#07070a;color:#e8e8ee;font:15px system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}h1{font:700 22px ui-monospace,monospace;margin:4px 0 14px}
+canvas{width:100%;background:#000;border-radius:8px;display:block}
+label{display:block;margin:12px 0 4px}input[type=range],input[type=text],select{width:100%;box-sizing:border-box}
+input[type=text]{background:#15151b;color:#eee;border:1px solid #333;border-radius:6px;padding:8px;font-family:monospace}
+button,.f{display:inline-block;background:#e8e8ee;color:#000;border:0;border-radius:8px;padding:11px 16px;font-weight:600;margin:10px 8px 0 0;cursor:pointer}
+button:disabled{opacity:.35}#s{color:#9a9aa8;min-height:1.4em}
+</style>
+<main><h1>ASCII-видео</h1>
+<canvas id="c" width="768" height="576"></canvas>
+<label class="f">Выбрать видео или фото<input id="file" type="file" accept="video/*,image/*" hidden></label>
+<button id="play" disabled>▶ Смотреть</button><button id="rec" disabled>● Сохранить</button>
+<p id="s">Загрузи файл — он обрабатывается прямо на устройстве.</p>
+<label><input id="w" type="checkbox" checked> Окно cmd и ввод команды перед видео</label>
+<label>Команда в консоли</label><input id="k" type="text" value="start saturn.bat">
+<label>Мелкость символов: <b id="nv"></b></label><input id="n" type="range" min="50" max="220" value="140">
+<label>Яркость: <b id="bv"></b></label><input id="b" type="range" min="40" max="250" value="100">
+<label>Цвет</label><select id="m"><option value="c">Как в оригинале</option><option value="w">Белый</option><option value="g">Зелёный (матрица)</option></select>
+<label>Символы (от тёмного к светлому)</label><input id="ch" type="text">
+<p style="text-align:center;margin-top:24px">ТГК: <a href="https://t.me/saykovsk1y" target="_blank" rel="noopener" style="color:#4aa8ff">t.me/saykovsk1y</a></p>
+</main>
+<script>
+const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d'),t=document.createElement('canvas'),tx=t.getContext('2d',{willReadFrequently:true});
+$('ch').value=" .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+let src=null,isV=false,url,busy=false,ac,dest,dl=null;
+window.claude?.use('downloads').then(d=>dl=d);
+function draw(){
+ if(typing)return;
+ const n=+$('n').value,b=$('b').value/100,m=$('m').value,ch=$('ch').value||' .:#@';
+ $('nv').textContent=n+' в ряд';$('bv').textContent=$('b').value+'%';
+ x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+ const ui=$('w').checked,u=Math.min(c.width,c.height)/100,top=ui?u*5.5:0,bot=0,H=c.height-top-bot;
+ if(ui)overlay(u,top);if(!src)return;
+ const cw=c.width/n,lh=cw*1.5,r=Math.max(1,Math.round(H/lh));
+ t.width=n;t.height=r;tx.drawImage(src,0,0,n,r);const d=tx.getImageData(0,0,n,r).data;
+ x.font=(cw/0.6)+'px ui-monospace,Menlo,Consolas,monospace';x.textBaseline='top';
+ for(let j=0;j<r;j++)for(let i=0;i<n;i++){const p=(j*n+i)*4,R=d[p],G=d[p+1],B=d[p+2],l=(.299*R+.587*G+.114*B)/255;
+  const s=ch[Math.min(ch.length-1,Math.floor(Math.min(1,l*1.15)*ch.length))];if(s===' ')continue;
+  x.fillStyle=m==='c'?`rgb(${R*b|0},${G*b|0},${B*b|0})`:m==='w'?`rgb(${255*l*b|0},${255*l*b|0},${255*l*b|0})`:`rgb(0,${255*l*b|0},${70*l*b|0})`;
+  x.fillText(s,i*cw,top+j*H/r);}
+}
+function overlay(u,top){
+ const W=c.width,box=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)},
+  txt=(s,a,b,px,f='#fff',al='left')=>{x.font=px+'px "Segoe UI",system-ui,sans-serif';x.fillStyle=f;x.textAlign=al;x.textBaseline='middle';x.fillText(s,a,b);x.textAlign='left'},
+  cmd=(a,b,z)=>{box(a,b,z,z,'#000');x.strokeStyle='#bbb';x.lineWidth=Math.max(1,u*.2);x.strokeRect(a,b,z,z);txt('>_',a+z*.14,b+z*.45,z*.55)};
+ box(0,0,W,top,'#1f1f1f');cmd(u*1.2,top/2-u*1.6,u*3.2);
+ txt('C:\\Windows\\System32\\cmd.exe',u*5.6,top/2,u*2.5);
+ ['—','□','✕'].forEach((s,i)=>txt(s,W-u*(16-i*6),top/2,u*2.6,'#fff','center'));
+}
+let typing=false;
+function snd(kind){
+ if(!ac||!src||!src.dest)return;const enter=kind==='enter',click=kind==='click';
+ const len=click?.025:enter?.09:.045,buf=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),a=buf.getChannelData(0);
+ for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.exp(-i/(a.length*.18));
+ const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=buf;
+ f.type='bandpass';f.frequency.value=click?3800:enter?900:1600+Math.random()*1200;f.Q.value=.9;g.gain.value=click?.9:enter?1.1:.55+Math.random()*.3;
+ n.connect(f);f.connect(g);g.connect(ac.destination);g.connect(src.dest);n.start();
+}
+function plan(){
+ const cmd=$('k').value,keys=[];let t=1750;
+ for(let i=0;i<cmd.length;i++){t+=55+Math.random()*110+(cmd[i-1]===' '?120:0);keys.push(t);}
+ const enter=t+380;return{cmd,keys,enter,end:enter+900,fired:0,clicked:false};
+}
+function frame(ms,p){
+ const W=c.width,H=c.height,u=Math.min(W,H)/100,px=u*4,lh=u*6,y=u*11;
+ x.fillStyle='#000';x.fillRect(0,0,W,H);overlay(u,u*5.5);
+ x.font=px+'px Consolas,ui-monospace,monospace';x.textBaseline='middle';x.fillStyle='#ccc';
+ const pr='C:\\Users\\user>',n=p.keys.filter(k=>k<=ms).length,line=pr+p.cmd.slice(0,n);
+ x.fillText(line,u*2,y);
+ if(ms<p.enter){if(ms>1150&&Math.floor(ms/450)%2===0)x.fillRect(u*2+x.measureText(line).width,y+px*.35,px*.55,px*.15);}
+ else{let cx=u*2;[...('Starting '+p.cmd.replace(/^start\s+/i,'').replace(/^./,a=>a.toUpperCase()))].forEach((l,i)=>{
+   x.fillStyle=`hsl(${(i*24+(ms-p.enter)*.25)%360} 100% 60%)`;x.fillText(l,cx,y+lh);cx+=x.measureText(l).width;});}
+ const tx0=u*2+x.measureText(pr).width+u*3,ty=y+u*.5,a=Math.min(1,ms/950),e=a<.5?4*a*a*a:1-Math.pow(-2*a+2,3)/2,b=1-e;
+ const mx=b*b*W*.72+2*b*e*(tx0+u*14)+e*e*tx0,my=b*b*H*.7+2*b*e*H*.3+e*e*ty;
+ const down=ms>1150&&ms<1270,q=u*(down?.5:.58);
+ x.beginPath();[[0,0],[0,6],[1.5,4.7],[2.5,7],[3.6,6.5],[2.6,4.3],[4.5,4.3]].forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](mx+a*q,my+b*q));x.closePath();
+ x.fillStyle='#fff';x.fill();x.strokeStyle='#000';x.lineWidth=u*.2;x.stroke();
+}
+function intro(){
+ if(!$('w').checked)return Promise.resolve();typing=true;const p=plan();
+ return new Promise(res=>{const t0=performance.now();(function step(){const ms=performance.now()-t0;
+  if(!p.clicked&&ms>=1150){p.clicked=true;snd('click');}
+  while(p.fired<p.keys.length&&ms>=p.keys[p.fired]){p.fired++;snd('key');}
+  if(p.fired===p.keys.length&&ms>=p.enter){p.fired++;snd('enter');}
+  if(ms<p.end){frame(ms,p);requestAnimationFrame(step);}else{typing=false;res();}})();});
+}
+function size(w,h){const k=1080/Math.max(w,h);c.width=Math.round(w*k/2)*2;c.height=Math.round(h*k/2)*2;}
+function loop(){if(!src||!isV||typing)return;draw();if(!src.paused&&!src.ended)requestAnimationFrame(loop);}
+$('file').onchange=e=>{
+ const f=e.target.files[0];if(!f||busy)return;if(src&&isV)src.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+ $('play').disabled=$('rec').disabled=true;src=null;$('s').textContent='Загружаю…';
+ isV=f.type.startsWith('video');const el=isV?document.createElement('video'):new Image();
+ const ok=()=>{src=el;size(el.videoWidth||el.width,el.videoHeight||el.height);draw();$('play').disabled=!isV;$('rec').disabled=false;$('s').textContent='Готово. Настрой вид и нажми «Сохранить».';};
+ el.onerror=()=>$('s').textContent='Не получилось открыть этот файл. Попробуй MP4 или JPG.';
+ if(isV){el.playsInline=true;el.preload='auto';el.onloadeddata=()=>{el.onloadeddata=null;ok()};el.onseeked=draw;el.onplay=loop;el.onpause=()=>$('play').textContent='▶ Смотреть';}else el.onload=ok;
+ el.src=url;if(isV){el.load();}
+};
+function audio(){
+ ac=ac||new AudioContext();ac.resume();
+ if(!src.node){src.node=ac.createMediaElementSource(src);src.dest=ac.createMediaStreamDestination();src.node.connect(ac.destination);src.node.connect(src.dest);}
+ return src.dest.stream.getAudioTracks();
+}
+$('play').onclick=async()=>{if(busy||typing)return;const v=src;if(!v.paused){v.pause();return;}
+ try{audio()}catch(e){}
+ if(v.currentTime===0||v.ended){typing=true;try{await v.play();v.pause();v.currentTime=0;}catch(e){}
+  busy=true;$('rec').disabled=$('play').disabled=true;await intro();typing=false;idle();}
+ v.play();$('play').textContent='❚❚ Пауза';};
+async function save(blob,name){
+ try{ if(dl){await dl.save({filename:name,data:blob});}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();}
+  $('s').textContent='Файл отдан на скачивание.';}
+ catch(e){$('s').textContent='Не сохранилось: '+(e.message||e.code)+'. Нажми кнопку «Скачать».';}
+}
+let ready=null;
+function idle(){busy=false;$('rec').disabled=false;$('play').disabled=!isV;}
+$('rec').onclick=async()=>{
+ if(ready){save(...ready);return;}
+ if(!isV){draw();c.toBlob(b=>save(b,'ascii.png'));return;}
+ if(!window.MediaRecorder||!c.captureStream){$('s').textContent='Этот браузер не умеет записывать видео. Открой в Chrome или свежем Safari.';return;}
+ busy=true;$('rec').disabled=$('play').disabled=true;const v=src;v.pause();
+ let tr=[];try{tr=audio()}catch(e){}
+ if(v.currentTime>0){await new Promise(r=>{v.addEventListener('seeked',r,{once:true});v.currentTime=0;});}
+ typing=true;try{await v.play();v.pause();v.currentTime=0;}catch(e){}
+ const st=c.captureStream(30);tr.forEach(a=>st.addTrack(a));
+ const type=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(q=>MediaRecorder.isTypeSupported(q));
+ const rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:8e6}),parts=[];
+ rec.ondataavailable=e=>parts.push(e.data);
+ rec.onstop=()=>{const ext=type.includes('mp4')?'mp4':'webm';ready=[new Blob(parts,{type:type.split(';')[0]}),'ascii.'+ext];idle();$('rec').textContent='⬇ Скачать';$('s').textContent='Запись готова — нажми «Скачать».';};
+ v.addEventListener('ended',()=>{draw();rec.stop()},{once:true});
+ v.ontimeupdate=()=>{if(busy)$('s').textContent=`Записываю ${Math.round(v.currentTime/v.duration*100)}% — не сворачивай страницу`;};
+ rec.start();await intro();typing=false;try{await v.play()}catch(e){rec.onstop=null;rec.stop();idle();$('s').textContent='Не удалось запустить видео, нажми ещё раз.';}
+};
+function reset(){if(busy)return;ready=null;$('rec').textContent='● Сохранить';draw();}
+['n','b','m','ch','w','k'].forEach(i=>$(i).oninput=reset);$('file').addEventListener('change',reset);
+draw();
+</script></html>
